@@ -50,6 +50,8 @@ Docker after editing `.env`: `docker compose up --build -d`. [Deployment and tro
 
 ## Inspect the product work
 
+**Domain research:** [source-backed inspection methodology (RU)](docs/authenticity-methodology.md) maps five public sources to the 13 capture zones, separates published comparisons from our own capture decisions, and records uncertainty and rejected shortcuts. The [structured guide](docs/knowledge/af1-inspection.json) is checked against the bot configuration in CI. It is not expert-validated and does not enable authentication.
+
 | Question | Evidence |
 |---|---|
 | Why this problem and MVP? | [Case](docs/product-case-study.md), [research, JTBD and journey](docs/user-research.md) |

@@ -22,6 +22,7 @@ jobs:
       - run: python -m pip check
       - run: python -m unittest discover -s tests -v
       - run: python scripts/sync_demo.py --check
+      - run: python scripts/check_inspection_guide.py
       - run: python scripts/bundle_demo.py --check
       - run: python scripts/check_links.py
       - uses: actions/setup-node@v6

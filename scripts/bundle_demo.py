@@ -19,7 +19,8 @@ def build():
     app = app.replace("import {zones,initialState,transition,counts} from './demo.mjs';", '')
     html = html.replace('<link rel="stylesheet" href="styles.css">', '<style>' + css + '</style>')
     html = html.replace('<script type="module" src="app.js"></script>', '')
-    favicon = base64.b64encode((site / 'favicon.svg').read_bytes()).decode('ascii')
+    # SVG is text: normalize checkout line endings before embedding its bytes.
+    favicon = base64.b64encode((site / 'favicon.svg').read_text(encoding='utf-8').encode('utf-8')).decode('ascii')
     html = html.replace('href="favicon.svg"', 'href="data:image/svg+xml;base64,' + favicon + '"')
     html = html.replace('</body>', '<script>\n' + zones + '\n' + reducer + '\n' + app + '\n</script>\n</body>')
     return html
