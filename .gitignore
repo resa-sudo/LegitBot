@@ -21,3 +21,6 @@ Thumbs.db
 .runtime/
 bot.pid
 *.pid
+
+.impeccable/questions/
+.impeccable/review/
