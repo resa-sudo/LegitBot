@@ -4,7 +4,7 @@
 
 **It does not authenticate sneakers.** No real/fake verdict, accuracy claim, expert service or payment. Local Pillow checks do not recognize objects. Optional OpenAI checks framing, not authenticity.
 
-[Русская версия](README_RU.md) · [Product case study](docs/product-case-study.md) · [Architecture](docs/architecture.md) · [Validation record](docs/testing.md)
+[Live demo](https://resa-sudo.github.io/LegitBot/) · [Русская версия](README_RU.md) · [Product case study](docs/product-case-study.md) · [Architecture](docs/architecture.md) · [Validation record](docs/testing.md)
 
 ![Actual browser demo, not a Telegram screenshot](docs/assets/desktop.jpg)
 
@@ -18,7 +18,7 @@ For local development:
 python -m http.server 8000 --directory site
 ```
 
-Open **http://localhost:8000**. The browser walkthrough uses explicitly simulated photos, uploads nothing and requires no Python packages. Try a blurry photo, fixed insoles, no box, and a retake. A public deployment is not claimed; [GitHub Pages instructions](docs/deployment.md) are ready.
+Open **http://localhost:8000**. The browser walkthrough uses explicitly simulated photos, uploads nothing and requires no Python packages. Try a blurry photo, fixed insoles, no box, and a retake. The [public GitHub Pages demo](https://resa-sudo.github.io/LegitBot/) is deployed and browser-checked. [Publishing instructions](docs/deployment.md).
 
 ## What works
 

@@ -16,7 +16,9 @@
 | Ссылки и синхронизация | 102 локальные/repository ссылки, 0 ошибок; все 13 инструкций совпадают с backend; standalone совпадает с исходниками |
 | Git diff whitespace | `git diff --check` без ошибок |
 
-Актуальные результаты CI доступны у коммита/PR. Локальный прогон выполнен на Windows; Linux/Python 3.13 и контейнер проверяются отдельными CI jobs. Docker CLI установлен, но локальный движок выключен: local container build не заявлен.
+Актуальные результаты CI доступны у коммита/PR. Локальный прогон выполнен на Windows. Удалённый [CI run 47809521280](https://github.com/resa-sudo/LegitBot/actions/runs/47809521280) подтвердил success всех четырёх jobs: Python 3.12, Python 3.13, dependencies и container (build + запуск импортов). Следующий [run 47810215306](https://github.com/resa-sudo/LegitBot/actions/runs/47810215306) также success. Docker CLI установлен, но локальный движок выключен: local container build не заявлен.
+
+Публичный https://resa-sudo.github.io/LegitBot/ открыт в браузере после deployment; проверены начальный экран, переход 1→2, reset и отсутствие console errors. Полный сценарий и mobile ранее проверены на той же статической версии локально.
 
 ## Воспроизведение
 

@@ -25,14 +25,23 @@ Compose: непривилегированный пользователь, read-o
 
 Локально: `python -m http.server 8000 --directory site`, затем http://localhost:8000. Сайт не обращается к backend, не собирает аналитику, не загружает фото и не сохраняет демо после reload. Шрифт Manrope хранится вместе с OFL-лицензией.
 
-Подготовлен ручной `.github/workflows/pages.yml`. Публикация не выполнена автоматически:
+Сайт опубликован и проверен в браузере: https://resa-sudo.github.io/LegitBot/ . Текущий источник Pages — отдельная ветка `gh-pages`, корень `/`; в ней только содержимое `site/`. Основная ветка `main` не изменена, работа находится в PR №1.
 
-1. Просмотрите и объедините PR, когда будете готовы.
-2. Settings → Pages → Source: GitHub Actions.
-3. Actions → Publish demo → Run workflow.
-4. Дождитесь зелёного deploy и используйте URL результата. Вычисленный адрес не считается подтверждением публикации.
+Для обновления после изменения и коммита сайта из рабочей ветки:
 
-Workflow появляется в меню после попадания файла в default branch. Документные ссылки сайта указывают на `feat/portfolio-ready-mvp`, где находится эта версия кейса. После merge замените ref в `site/index.html` на `main` перед удалением ветки и запустите `python scripts/check_links.py`.
+```sh
+python scripts/sync_demo.py
+python scripts/bundle_demo.py
+# Сначала проверьте и закоммитьте изменения site/.
+git subtree split --prefix=site --branch=gh-pages
+git push origin gh-pages
+```
+
+Не используйте force push: при расхождении истории сначала разберите различия. Текущая публикация выполнена из последовательной истории site/. После push дождитесь Pages build и проверьте публичный URL.
+
+Также подготовлен ручной `.github/workflows/pages.yml` как альтернатива branch deployment после merge. Чтобы перейти на него: Settings → Pages → Source: GitHub Actions, затем Actions → Publish demo → Run workflow. Меню workflow появится после попадания файла в default branch. Не смешивайте два способа публикации без явного переключения source.
+
+Документные ссылки сайта указывают на `feat/portfolio-ready-mvp`, где находится эта версия кейса. После merge замените ref в `site/index.html` на `main` перед удалением ветки, пересоберите standalone и проверьте ссылки.
 
 [GitHub: custom workflows with Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages). Только `site/` включается в Pages artifact; токены и FSM туда не попадают.
 

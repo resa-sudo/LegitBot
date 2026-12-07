@@ -4,9 +4,11 @@
 
 **Подлинность не определяется.** Нет real/fake, подтверждённой точности, экспертов или оплаты. Pillow не распознаёт предметы; опциональный OpenAI проверяет ракурс, а не оригинальность.
 
-[English](README.md) · [Кейс за 5–10 минут](docs/product-case-study.md) · [Архитектура](docs/architecture.md) · [Что проверено](docs/testing.md)
+[Открыть демо](https://resa-sudo.github.io/LegitBot/) · [English](README.md) · [Кейс за 5–10 минут](docs/product-case-study.md) · [Архитектура](docs/architecture.md) · [Что проверено](docs/testing.md)
 
 ## Демо за минуту
+
+[Публичный сайт](https://resa-sudo.github.io/LegitBot/) уже опубликован: откройте ссылку и пройдите сценарий без установки.
 
 **Без установки:** откройте [standalone.html](site/standalone.html), нажмите в GitHub «Download raw file» и откройте скачанный файл браузером. Python, сервер и Telegram не нужны; шрифт и логика включены в файл.
 
