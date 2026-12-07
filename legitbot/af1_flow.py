@@ -1,7 +1,6 @@
 """Сбор и пересъёмка AF1: один обработчик для всех настроенных зон."""
 import asyncio
 import logging
-from io import BytesIO
 
 from aiogram import Router
 from aiogram.fsm.context import FSMContext
@@ -15,17 +14,26 @@ from .photo_requirements import (
 )
 from .photo_records import PhotoStatus, make_record, summary_counts
 from . import photo_validation
+from . import analytics
+from .runtime import BoundedBuffer
 
 BACK = "Назад"
 NO_BOX = "У меня нет коробки"
 FIXED_INSOLES = "Стельки не снимаются"
-ANALYZE = "Начать анализ"
+ANALYZE = "Итог сбора (демо)"
 RETAKE = "Переснять фото"
 OTHER_MODEL = "Другая Air Force 1"
 UNSUPPORTED = ("Эта модель пока находится в разработке.\n"
-               "Сейчас полноценная проверка доступна для Nike Air Force 1.")
-PLACEHOLDER = ("Все материалы подготовлены для анализа.\n\n"
-               "Автоматическая проверка будет подключена на следующем этапе разработки.")
+               "Сейчас специализированный сбор фото доступен для Air Force 1 Low '07 White. "
+               "Решений о подлинности бот не принимает.")
+PLACEHOLDER = ("Демо завершено: комплект фотографий собран.\n\n"
+               "Это итог сбора, а не заключение о подлинности. "
+               "Бот не сравнивает пару с эталонами и не выдаёт решения real/fake. "
+               "Фотографии не отправлены эксперту.\n\n"
+               "Не принимайте решение о покупке на основании этого результата. "
+               "Сохраните условия сделки и обратитесь к выбранному независимому специалисту.\n\n"
+               "Можно переснять отдельную зону, начать новый сбор кнопкой ниже "
+               "или удалить текущие данные командой /delete.")
 REASONS = {
     "insole_not_removable": "стельки не снимаются",
     "no_box": "нет коробки",
@@ -78,6 +86,7 @@ async def begin(message: Message, state: FSMContext) -> None:
     if not isinstance(data.get("photos"), dict):
         await state.update_data(photos={})
     await state.update_data(photo_index=0, retaking=False)
+    await analytics.started(state)
     await state.set_state(AF1.photos)
     await prompt(message, 0)
 
@@ -90,8 +99,8 @@ async def prompt(message: Message, index: int) -> None:
     if requirement.id == "INSOLES_TOP":
         buttons.insert(0, FIXED_INSOLES)
     await message.answer(
-        f"Фото {index + 1} из {len(PHOTO_REQUIREMENTS)}\n\n"
-        f"Фото {index + 1}/13 — {requirement.title[0].lower() + requirement.title[1:]}\n\n{requirement.instruction}\n\n"
+        f"Фото {index + 1} из {len(PHOTO_REQUIREMENTS)} — {requirement.title}\n\n"
+        f"{requirement.instruction}\n\nЗачем: {requirement.purpose}\n\n"
         "Отправьте одно фото, не файл и не альбом.",
         reply_markup=keyboard(*buttons, cancel=True))
 
@@ -121,6 +130,8 @@ async def review(message: Message, state: FSMContext) -> None:
     photos = data.get("photos", {})
     await state.update_data(retaking=False)
     await state.set_state(AF1.review)
+    if complete(photos):
+        await analytics.completed(state)
     counts = summary_counts(PHOTO_REQUIREMENTS, photos)
     problems = []
     for requirement in PHOTO_REQUIREMENTS:
@@ -134,12 +145,12 @@ async def review(message: Message, state: FSMContext) -> None:
             problems.append(f"• {requirement.title} — {label}" + (f" ({reason})" if reason else ""))
     details = "\n\n" + "\n".join(problems) if problems else ""
     await message.answer(
-        f"Фотографии собраны 👟\n\nМодель:\n{FULL_MODEL}\n\n"
+        f"Обзор фотографий\n\nМодель:\n{FULL_MODEL}\n\n"
         f"Получено: {counts['received']}\n"
         f"Недоступно: {counts['unavailable']}\n"
         f"Пропущено: {counts['missing']}\n"
         f"Требует пересъёмки: {counts['needs_reshoot']}"
-        + details + "\n\nПеред анализом проверьте, что фотографии чёткие и все детали хорошо видны.",
+        + details + "\n\nПроверьте комплект. Итог сбора — демонстрация, без решения о подлинности.",
         reply_markup=keyboard(ANALYZE, RETAKE, cancel=True))
 
 
@@ -164,7 +175,7 @@ async def save_photo(message: Message, state: FSMContext) -> None:
         photo = message.photo[-1]
         if photo.file_size and photo.file_size > photo_validation.MAX_IMAGE_BYTES:
             raise ValueError("Image too large")
-        with BytesIO() as buffer:
+        with BoundedBuffer(photo_validation.MAX_IMAGE_BYTES) as buffer:
             async with asyncio.timeout(20):
                 await message.bot.download(photo, destination=buffer, timeout=15)
             image = buffer.getvalue()
@@ -182,6 +193,7 @@ async def save_photo(message: Message, state: FSMContext) -> None:
         await message.answer(result.user_message)
         await prompt(message, index)
         return
+    analytics.record("photo_received" if result.accepted else "photo_rejected")
     photos = dict(data.get("photos", {}))
     photos[requirement.id] = make_record(
         requirement, index + 1, file_id=message.photo[-1].file_id,
@@ -199,6 +211,7 @@ async def save_photo(message: Message, state: FSMContext) -> None:
             await message.answer("Пожалуйста, переснимите эту зону.")
         await prompt(message, index)
         return
+    await analytics.activated(state)
     await advance(message, state)
 
 
@@ -297,10 +310,12 @@ async def select_retake(message: Message, state: FSMContext) -> None:
 async def review_input(message: Message, state: FSMContext) -> None:
     if message.text == RETAKE:
         await retake_menu(message, state)
-    elif message.text == ANALYZE:
+    elif message.text in (ANALYZE, "Начать анализ"):
         data = await state.get_data()
         if complete(data.get("photos", {})):
-            await message.answer(PLACEHOLDER)
+            from .flow import CHECK_BUTTON
+            await message.answer(PLACEHOLDER, reply_markup=keyboard(RETAKE, CHECK_BUTTON, cancel=True))
+            await analytics.result_viewed(state)
         else:
             await message.answer("Есть пропущенные фото или снимки, требующие пересъёмки. Выберите «Переснять фото».")
             await review(message, state)
