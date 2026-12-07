@@ -161,7 +161,7 @@ Navigation remains inline at both breakpoints; its spacing reduces from 32px to 
 
 The dark header, progress labels, instruction, purpose and action stack form one conversational unit. A successful conditional choice changes the checklist and keeps the remaining required step visible. Error copy states the problem and how to retry. Reset restores the empty first step; review shows received, unavailable and missing counts. The website simulates outcomes and has no upload, asynchronous loading or network-pending state.
 
-The checklist's active zone is bold and marked with `aria-current="step"`; received and unavailable states are spelled out. Progress uses native semantic `progress`. The feedback has a polite status announcement. Review/reset/retake move focus to the relevant content. The demo's retake control specifically reshoots the top view; the Telegram flow supports choosing any applicable zone.
+The checklist's active zone is bold and marked with `aria-current="step"`; received and unavailable states are spelled out. Progress uses native semantic `progress`. Step content has `aria-live="polite"` and `aria-atomic="true"`; feedback has its own polite status announcement. Review/reset/retake move focus to the relevant content. The demo's retake control specifically reshoots the top view; the Telegram flow supports choosing any applicable zone. These semantics are implemented; an actual screen-reader session has not been claimed.
 
 ### Editorial rows
 
