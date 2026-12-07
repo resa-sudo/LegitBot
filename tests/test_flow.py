@@ -100,11 +100,10 @@ class FlowTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(data["box_skipped"])
         self.assertEqual((data["brand"], data["line"], data["model"]),
                          ("Adidas", None, "Air Jordan 4 Military Black"))
-        self.assertEqual(self.answer.call_args.args[0],
-                         "✅ Все фотографии получены.\nПроверка готова к анализу.")
+        self.assertIn("Общий сбор завершён", self.answer.call_args.args[0])
+        self.assertIn("не проверяются", self.answer.call_args.args[0])
         await self.send(ANALYZE_BUTTON)
-        self.assertEqual(self.answer.call_args.args[0],
-                         "AI-анализ подключим на следующем этапе.")
+        self.assertIn("Заключения о подлинности нет", self.answer.call_args.args[0])
 
     async def test_validation_and_album(self):
         await self.send(CHECK_BUTTON)
@@ -141,6 +140,32 @@ class FlowTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await self.context().get_state(), Check.ready.state)
         self.assertEqual(len(data["photos"]), 8)
         self.assertTrue(data["box_skipped"])
+
+    async def test_legacy_fixed_insoles_never_require_forced_removal(self):
+        await self.prepare()
+        for _ in range(6):
+            await self.send(photo=True)
+        await self.send(FIXED_INSOLES)
+        self.assertEqual((await self.context().get_data())["photo_index"], 6)
+        await self.send(photo=True)
+        data = await self.context().get_data()
+        self.assertEqual(data["photo_index"], 8)
+        self.assertTrue(data["insole_not_removable"])
+        self.assertNotIn(8, [photo["step"] for photo in data["photos"]])
+        await self.send(SKIP_BOX_BUTTON)
+        self.assertEqual(await self.context().get_state(), Check.ready.state)
+
+    async def test_download_size_overrun_keeps_last_accepted_photo(self):
+        await self.finish_af1()
+        await self.send(RETAKE)
+        await self.send("Вид сверху")
+        before = await self.context().get_data()
+        async def oversized(photo, *, destination, timeout):
+            destination.write(b"12345")
+        self.download.side_effect = oversized
+        with patch("legitbot.photo_validation.MAX_IMAGE_BYTES", 4), self.assertLogs("legitbot.af1_flow", level="WARNING"):
+            await self.send(photo=True)
+        self.assertEqual(before, await self.context().get_data())
 
     async def test_cancel_and_restart_at_every_stage(self):
         for stage in (Check.brand, Check.line, Check.model, Check.confirmation, Check.photos, Check.ready):

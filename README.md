@@ -1,269 +1,80 @@
 # LegitBot
 
-Сбор материалов для Nike Air Force 1 Low '07 White / White.
-Бот не определяет подлинность. По умолчанию фото AF1 проверяются локально на техническое качество без API.
-Roboflow, Supabase, база данных и проверка подлинности не подключены.
+**Better photo evidence before a sneaker purchase.** A Telegram MVP guiding buyers through 13 photo zones of Nike Air Force 1 Low ’07 White, technical image checks and individual retakes.
 
-## Проверка сценария в Telegram
+**It does not authenticate sneakers.** No real/fake verdict, accuracy claim, expert service or payment. Local Pillow checks do not recognize objects. Optional OpenAI checks framing, not authenticity.
 
-1. /start → «👟 Проверить кроссовки» → Nike → Air Force 1.
-2. Выберите «Air Force 1 Low '07 White» и нажмите «Начать проверку».
-3. Отправляйте одиночные фотографии по подсказкам. Набор AF1 содержит 13 зон.
-4. На шаге 8 снимите стельки сверху. Если они легко вынимаются, можно достать
-   их. Если приклеены или не вынимаются, нажмите «Стельки не снимаются».
-   Не отклеивайте и не вытягивайте их силой. После нажатия сделайте фото
-   сверху внутри обуви. Шаги 9 и 10 будут недоступны, следующий запрос —
-   подошва (шаг 11). «Назад» также обходит недоступные зоны.
-5. На шаге коробки можно выбрать «У меня нет коробки». Наклейка будет
-   отмечена как недоступная, а не как полученная фотография.
-6. Обзор показывает реальные количества: «Получено», «Недоступно»,
-   «Пропущено», «Требует пересъёмки», а также список проблемных зон.
-   Например, при несъёмных стельках и отсутствии коробки: получено 10,
-   недоступно 3, пропущено 0, требует пересъёмки 0.
-7. «Переснять фото» открывает все 13 зон со статусами. Замена выбранного
-   снимка сохраняет остальные. У отсутствующей коробки можно позже добавить
-   фото. Зоны под приклеенными стельками остаются недоступными:
-   бот не предлагает снимать их силой. Верх стелек переснять можно.
-8. «Начать анализ» пока показывает только заглушку. Если есть пропущенные
-   снимки или статус «Требует пересъёмки», бот просит исправить их.
+[Live demo](https://resa-sudo.github.io/LegitBot/) · [Русская версия](README_RU.md) · [Product case study](docs/product-case-study.md) · [Architecture](docs/architecture.md) · [Validation record](docs/testing.md)
 
-На каждом шаге доступны «Назад» и «Отменить проверку».
-Фото отправляются по одному, не документом и не альбомом.
-Неверные вложения не меняют шаг. Отмена, /cancel и /start очищают проверку.
-В меню Nike: Air Force 1, Dunk, Air Jordan, Air Max, Other Nike и «Назад».
-Другие линейки и «Другая Air Force 1» показывают сообщение о разработке.
-Прежний универсальный сбор 9 фото для остальных брендов сохранён.
+![Actual browser demo, not a Telegram screenshot](docs/assets/desktop.jpg)
 
-## Устройство FSM, статусы и проверка фото
+## Try it without a token
 
-Состояния AF1: выбор модели → подтверждение → фото → обзор → пересъёмка.
-MemoryStorage и SimpleEventIsolation сохраняются. В FSM отдельно хранятся
-brand, line, model, insole_not_removable и словарь photos по step_id.
+**No installation:** download [standalone.html](site/standalone.html) using GitHub's “Download raw file” button, then open the downloaded file in your browser. The font and demo logic are included. No server, Python or Telegram account is needed.
 
-Запись содержит step_id, analysis_zone, step_number, file_id, status, reason.
-Статусы: received, unavailable, missing, needs_reshoot.
-Для двух недоступных ракурсов стелек reason = insole_not_removable;
-для коробки reason = no_box. У unavailable нет file_id.
-Неотправленная зона считается missing. Пересъёмка заменяет одну запись.
-Ни статус received, ни завершение сбора не означают подлинность товара.
+For local development:
 
-PhotoRequirement остаётся переиспользуемым типом. AF1_PHOTO_REQUIREMENTS
-и AF1_INSOLE_REMOVAL_ZONES — конфигурация только AF1; вставка AF1 не является
-общим требованием для будущих моделей. Будущая модель задаёт собственный набор.
+```sh
+python -m http.server 8000 --directory site
+```
 
-FSM скачивает фото в память и вызывает photo_validation.validate_photo(requirement, image).
-PhotoValidationResult содержит accepted, status, reason, user_message,
-detected_zone, quality_ok, confidence и retryable.
-При API-сбое retryable=True: записи фото не меняются.
-Полученный/отклонённый снимок сохраняет метаданные проверки в validation.
-У всех 13 зон AF1 настроены validation_instruction и retake_instruction.
+Open **http://localhost:8000**. The browser walkthrough uses explicitly simulated photos, uploads nothing and requires no Python packages. Try a blurry photo, fixed insoles, no box, and a retake. The [public GitHub Pages demo](https://resa-sudo.github.io/LegitBot/) is deployed and browser-checked. [Publishing instructions](docs/deployment.md).
 
-Все данные находятся в памяти. После перезапуска начните заново с /start.
+## What works
 
-## Бесплатный локальный режим (по умолчанию)
+- 13-zone AF1 collection, status overview and individual retakes.
+- Optional box; fixed insoles safely mark two inaccessible zones.
+- Local decoding, size, brightness and detail checks; OpenAI is explicit opt-in.
+- Current-session recovery after restart; `/resume`, `/help`, `/privacy`, `/delete`.
+- Private chats, rate limiting, bounded downloads, event isolation and process guard.
+- Session expiry, minimal aggregate counters and safe error handling.
+- Original generic flow for other brands, limited to collecting materials.
+- Offline tests, pinned dependencies, Docker configuration and GitHub Actions.
 
-В .env: PHOTO_VALIDATION_PROVIDER=local. Ключ OpenAI не требуется.
-Если переменная отсутствует или пуста, также выбирается local.
-Фото скачивается из Telegram в память и проверяется Pillow на этом компьютере.
-OpenAI API и другие внешние сервисы проверки не вызываются.
+## Run the Telegram bot
 
-local проверяет только техническое качество, НЕ ракурс/предмет/подлинность.
-Резкое фото клавиатуры может пройти: локальный алгоритм не знает, что такое пятка.
-detected_zone и confidence остаются None. Возможны ложные отказы на гладких
-и малоконтрастных снимках; после ручных тестов пороги можно скорректировать.
+Python **3.12 or 3.13**. One bot process per token/runtime directory.
 
-Все пороги находятся в QualityThresholds, legitbot/local_photo_validation.py:
+```sh
+python -m venv .venv
+# macOS/Linux
+.venv/bin/python -m pip install -r requirements.lock
+cp .env.example .env
+```
 
-| Проверка | Порог отказа |
+Edit `.env` locally and fill `TELEGRAM_BOT_TOKEN` from BotFather, then run `.venv/bin/python -m legitbot`. The default local provider needs no OpenAI key. Never send tokens in chat or commit them. [PowerShell commands](README_RU.md).
+
+Private chat: `/start` → «Проверить кроссовки» → Nike → Air Force 1 → Air Force 1 Low ’07 White. `/start` and `/cancel` reset the collection; `/resume` keeps it. Default 24-hour session lifetime renews on saved changes or resume. [Data lifecycle](docs/architecture.md).
+
+Docker after editing `.env`: `docker compose up --build -d`. [Deployment and troubleshooting](docs/deployment.md).
+
+## Inspect the product work
+
+| Question | Evidence |
 |---|---|
-| Декодирование | Ошибка полного чтения Pillow |
-| Разрешение | Любая сторона меньше 480 пикселей |
-| Размер | Больше 12 МиБ или 25 000 000 пикселей |
-| Темнота | Средняя яркость <25 или >=95% пикселей с яркостью <=20 |
-| Пересвет | Средняя яркость >245 или >=95% пикселей с яркостью >=250 |
-| Детали/размытие | Стандартное отклонение яркости <8 или средняя абсолютная разница с GaussianBlur(radius=1) <1 |
+| Why this problem and MVP? | [Case](docs/product-case-study.md), [research, JTBD and journey](docs/user-research.md) |
+| What gets built next? | [Strategy, ICE backlog and roadmap](docs/product-strategy.md) |
+| What is known about the market? | [Primary-source competitor research](docs/market-research.md) |
+| How would growth be tested? | [First 100-user plan](docs/go-to-market.md), [brand](docs/brand.md) |
+| What would be measured? | [Metric tree and measurement limits](docs/metrics.md) |
+| Could a paid service work? | [Editable economics](docs/unit-economics.md): four offers × three hypothetical scenarios |
+| What can the owner demonstrate? | [Career kit and interview answers](docs/career-kit.md) |
 
-Яркость — 0..255. Статистика считается в оттенках серого после уменьшения
-длинной стороны до 768 пикселей (без увеличения). GaussianBlur используется
-только для измерения высокочастотных деталей, изображение пользователя не меняется.
-[ImageStat](https://pillow.readthedocs.io/en/stable/reference/ImageStat.html)
-и [ImageFilter](https://pillow.readthedocs.io/en/stable/reference/ImageFilter.html).
+No interviews, users, revenue, A/B tests or authentication benchmarks are invented. Run `python scripts/economics.py`; its inputs are assumptions, not operating results.
 
-Ручная проверка: на любом шаге фото отправьте очень тёмный снимок (почти
-закройте камеру), затем сильно размытый (снимите в расфокусе), затем картинку,
-уменьшенную в редакторе до 200×200. Отправляйте как фото, не как файл.
-Бот должен повторять текущий шаг. Затем пришлите резкий, хорошо освещённый
-снимок с деталями и размером не меньше 480 пикселей по каждой стороне:
-бот должен перейти дальше. Проверьте также пересвет почти белым изображением.
+## Engineering
 
-Для будущего платного режима можно явно поставить PHOTO_VALIDATION_PROVIDER=openai
-и настроить ключ по инструкции ниже. Реализация сохранена, но по умолчанию
-не используется. Неизвестное значение провайдера не включает OpenAI автоматически.
+`legitbot/`: flows, requirements, quality providers, runtime guard, current-session store and counters. `tests/`: offline behavioral tests. `site/`: buildless demo. `scripts/sync_demo.py`: bot/demo instruction parity. `model/`: editable economic assumptions.
 
-## Необязательный режим OpenAI (только provider=openai)
-
-Только в режиме openai каждый одиночный снимок AF1 проверяется на соответствие запрошенной зоне
-и пригодность: нужный ракурс, видимость деталей, читаемость бирки.
-Это НЕ проверка подлинности. Нет сравнения с эталонами и решения real/fake.
-
-Используется официальный SDK openai, AsyncOpenAI и Responses API.
-По умолчанию — gpt-4.1-mini, модель меняется через OPENAI_VISION_MODEL.
-[Документация модели](https://developers.openai.com/api/docs/models/gpt-4.1-mini)
-и [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs).
-
-### Настройка
-
-1. Войдите на [OpenAI Platform](https://platform.openai.com/).
-2. Создайте ключ на странице [API keys](https://platform.openai.com/api-keys).
-   При необходимости настройте оплату API в личном кабинете.
-3. Откройте существующий .env и добавьте строки, сохранив TELEGRAM_BOT_TOKEN:
-   ```dotenv
-   PHOTO_VALIDATION_PROVIDER=openai
-   OPENAI_API_KEY=вставьте_свой_ключ_здесь
-   OPENAI_VISION_MODEL=gpt-4.1-mini
-   ```
-   Ключ храните только локально, не отправляйте в чат или Git.
-   В .env.example ключ пустой; пустая модель означает gpt-4.1-mini.
-4. Установите обновлённые зависимости командой из раздела запуска.
-5. Перезапустите единственный экземпляр бота и отправьте /start.
-   Если бот запущен фоновым start_bot.py, сначала остановите его процесс.
-   Без ключа фото не принимается автоматически: бот попросит повторить попытку.
-
-### Ручная проверка HEELS
-
-/start → «👟 Проверить кроссовки» → Nike → Air Force 1 →
-Air Force 1 Low '07 White → «Начать проверку».
-Пришлите подходящие фото первых трёх зон.
-На шаге 4 (задники) отправьте фото клавиатуры: ожидается отказ и повтор шага 4.
-Затем отправьте чёткий вид обоих задников: ожидается приём и переход к шагу 5.
-Проверьте также размытую бирку, несъёмные стельки и отсутствие коробки.
-Ответы модели вероятностные: ручная проверка необходима; тесты не оценивают
-реальную точность распознавания на ваших фотографиях.
-
-### Данные и ошибки
-
-Фото скачивается из Telegram в память и передаётся как Base64 в OpenAI.
-На диск не сохраняется. Отправляются только снимок, зона и инструкции;
-Telegram ID, имя, подпись, история и телефон не передаются.
-store=False отключает сохранение Response для дальнейшего получения;
-это не обещание полного отсутствия хранения на стороне провайдера.
-[Правила обработки данных OpenAI](https://developers.openai.com/api/docs/guides/your-data).
-
-Ответ проверяется строгой JSON-схемой и Pydantic; отсутствующие поля,
-некорректные типы, нечисловая confidence, отказ модели и противоречивые поля
-не принимаются. confidence относится только к классификации ракурса,
-а не к подлинности. Для принятия нужны совпадение зоны, качество и confidence >= 0.75.
-Пояснения бота строятся из русских шаблонов, а не из произвольного текста модели.
-
-Неподходящая зона или качество дают needs_reshoot и повтор текущего шага.
-При сбое скачивания, тайм-ауте, ошибке API или JSON прежние записи и FSM
-не меняются. В журнал попадает только тип ошибки, без ключей и ответа API.
-Загрузка ограничена 20 секундами, SDK — 30, общий вызов — 35.
-Автоматические повторы SDK отключены.
-
-## Что нужно
-- Windows и Python 3.12 или новее (при установке включите Add Python to PATH).
-- Telegram, токен бота от @BotFather и доступ к интернету.
-
-## Запуск в Windows PowerShell
-Если проект находится в длинном служебном пути, сначала скопируйте папку
-LegitBot в C:\Projects\LegitBot: это предотвращает ошибку Windows
-«слишком длинный путь» при создании окружения.
-
-Откройте папку LegitBot в проводнике, нажмите на адресную строку,
-введите powershell и нажмите Enter. Все команды ниже выполняйте
-в этом окне по очереди.
-
-1. Создайте отдельное окружение для зависимостей проекта:
-   ```powershell
-   python -m venv .venv
-   ```
-2. Установите зависимости:
-   ```powershell
-   .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-   ```
-   Активировать окружение не нужно.
-3. В Telegram откройте официальный @BotFather, отправьте /newbot
-   и следуйте его подсказкам. Сохраните выданный токен.
-4. Создайте локальный файл настроек (один раз):
-   ```powershell
-   Copy-Item .env.example .env
-   notepad .env
-   ```
-   Вставьте токен после TELEGRAM_BOT_TOKEN= и сохраните файл.
-   Не отправляйте токен в чат, не публикуйте его и не добавляйте в код.
-   Файл .env исключён из Git; .env.example не содержит секретов.
-5. Запустите бота:
-   ```powershell
-   .\.venv\Scripts\python.exe -m legitbot
-   ```
-6. Откройте своего бота в Telegram и отправьте /start.
-   Появятся приветствие и кнопка. Пройдите сценарий выше.
-
-Бот работает, пока открыто окно с запущенной командой.
-Для остановки нажмите Ctrl+C. Для повторного запуска повторите только шаг 5.
-
-## Если не запускается
-- «Не задан TELEGRAM_BOT_TOKEN»: заполните .env в корне проекта.
-- «Неверный формат» или «Telegram отклонил токен»: проверьте токен в .env.
-- ModuleNotFoundError: выполните шаг 2 и запускайте Python из .venv.
-- Ошибка соединения: проверьте доступ к Telegram и интернету.
-- TelegramConflictError: остановите другие экземпляры этого бота.
-- Если токен раскрыт, отзовите его через @BotFather и замените в .env.
-
-## Файлы проекта
-- AGENTS.md — описание проекта и правила разработки.
-- legitbot/__main__.py — конфигурация и запуск.
-- legitbot/flow.py — общая навигация и прежний сценарий.
-- legitbot/af1_flow.py — сбор, обзор и пересъёмка AF1.
-- legitbot/photo_requirements.py — конфигурация 13 зон AF1.
-- legitbot/photo_records.py — статусы записей и счётчики.
-- legitbot/photo_validation.py — выбор провайдера и сохранённый OpenAI Responses.
-- legitbot/local_photo_validation.py — локальные эвристики и единая конфигурация порогов.
-- tests/test_local_validation.py — тесты локального качества и FSM.
-- tests/test_photo_validation.py — проверки провайдера и формата запросов без сети.
-- tests/test_flow.py — автоматические проверки.
-- legitbot/__init__.py — Python-пакет.
-- requirements.txt — aiogram, python-dotenv и официальный SDK openai.
-- .env.example — образец настроек без секретов.
-- .gitignore — исключения для секретов и служебных файлов.
-
-Токен нужен для проверки реального соединения с Telegram.
-Без него можно проверить только код и обработчики локально.
-
-## Автоматические проверки
-
-Из корня проекта выполните:
-
-```powershell
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```sh
+python -m unittest discover -s tests -v
+python scripts/sync_demo.py --check
+python scripts/check_links.py
+node --test tests/demo.test.mjs
 ```
 
-Используется стандартный unittest, дополнительных зависимостей нет.
-Проверяются меню AF1, метаданные 13 зон, отсутствие коробки, пересъёмка каждой
-зоны, возврат назад, отмена, неверные вложения, независимость пользователей
-и прежний сценарий остальных брендов. Дополнительно проверяются несъёмные
-стельки, четыре статуса, пересъёмка и порядок вызова валидатора.
-Запросы к Telegram и OpenAI подменены; реальные ключи и сеть для тестов не нужны.
+Use the virtual environment. Node 24 is needed only for demo tests. [Actual checks and gaps](docs/testing.md) · [Initial audit](docs/initial-audit.md) · [Decision log](docs/decision-log.md).
 
-## Фоновый запуск в Windows
+## Limits
 
-Чтобы бот продолжал работать после завершения временной сессии команд:
-
-```powershell
-.\.venv\Scripts\python.exe start_bot.py
-```
-
-Запускайте из корня проекта вместо python -m legitbot. Бот работает отдельным
-процессом без окна. PID записывается в .runtime/bot.pid, журнал — в
-.runtime/bot.log. Повторный запуск при живом записанном PID блокируется.
-Не запускайте одновременно фоновый режим и python -m legitbot.
-
-После перезагрузки компьютера запустите снова. Автозапуск не настраивается.
-Чтобы перезапустить после изменений, сначала остановите процесс бота по PID
-из .runtime/bot.pid в Диспетчере задач, затем повторите команду выше.
-Если процесс уже отсутствует, достаточно повторить команду запуска.
-
-Клавиатура Telegram остаётся видимой даже после остановки бота.
-Если бот молчит, проверьте процесс и журнал; наличие клавиатуры не подтверждает
-работу бота. После перезапуска начните с /start: FSM хранится в памяти.
+Demo-ready **photo preparation MVP**, not a production authentication business. No public bot token/deployment is provided. Live Telegram/OpenAI need an owner-run smoke test. File storage is for a small single-process pilot, is not encrypted, and does not support horizontal scaling. Image heuristics can reject useful low-contrast pictures or accept the wrong subject. No expert-validated reference dataset is included.

@@ -1,71 +1,42 @@
-# LegitBot
+# LegitBot — contributor instructions
 
-## Проект
-MVP Telegram-бота для проверки подлинности товаров по фотографиям.
-Первая категория — кроссовки. Стек: Python 3.12+, aiogram 3.
-Текущий этап: сбор 13 структурированных фото Nike Air Force 1 Low '07 White,
-обзор и пересъёмка отдельной зоны. Решений о подлинности нет. Используется FSM aiogram 3 и MemoryStorage.
-Фото хранятся как Telegram file_id в памяти. Перезапуск очищает проверки.
+## Product truth
+- Python 3.12+, aiogram 3. Current deliverable is photo preparation, not authentication.
+- AF1 Low '07 White: 13 configured zones, single photos, review and selective retake.
+- BOX_LABEL can be unavailable/no_box. Fixed insoles: top photographed inside shoe;
+  INSOLES_BOTTOM and UNDER_INSOLE unavailable/insole_not_removable. Never force removal.
+- Legacy 9-step flow for other brands remains for compatibility and has no quality validation;
+  it also supports fixed insoles. Nike lines other than AF1 show an honest placeholder.
+- No authenticity decisions, payment, certificates, expert queue, or fake accuracy claims.
 
-## Правила работы
-- Пользователь — новичок. Выполнять техническую работу самостоятельно,
-  объяснять необходимые действия простыми словами на русском.
-- Сохранять простую архитектуру и минимальное число зависимостей.
-- Не записывать секреты в код, документацию, логи или Git.
-  Читать секреты из .env; в .env.example оставлять пустые значения.
-- Не читать и не показывать реальные секреты без необходимости.
-- После изменений проверять импорты, запуск и затронутое поведение.
-  Без токена явно указывать, что соединение с Telegram не проверено.
-- Если нужен токен, аккаунт или действие пользователя, остановиться
-  и назвать конкретный следующий шаг. Не просить присылать секреты в чат.
-- PHOTO_VALIDATION_PROVIDER=local по умолчанию; без ключа и без внешних API.
-- local проверяет только техническое качество Pillow, не ракурс; confidence/detected_zone=None.
-- Пороги только в QualityThresholds (local_photo_validation.py).
-- OpenAI сохранён и доступен только при явном provider=openai.
-- Не подключать Supabase, Roboflow, базу и проверку подлинности.
-- Не добавлять оплату, историю, сертификаты или экспертную проверку.
-- Принимать одиночные фото, отклонять файлы и альбомы. Коробка необязательна.
-- Бренды: Nike, Adidas, New Balance, Другой бренд. Jordan не отдельный бренд.
-- Меню Nike: Air Force 1, Dunk, Air Jordan, Air Max, Other Nike, Назад.
-- Только Air Force 1 Low '07 White запускает специализированный сбор фото.
-- Другие линейки Nike и модели AF1 показывают заглушку.
-- Прежний сбор для остальных брендов сохранён для совместимости.
-- AF1: 13 зон. BOX_LABEL необязательна: unavailable/no_box.
-- Несъёмные стельки: insole_not_removable=True; верх снять внутри обуви,
-  INSOLES_BOTTOM и UNDER_INSOLE — unavailable/insole_not_removable. Не применять силу.
-- Хранить step_id, file_id, analysis_zone, step_number, status, reason.
-- Статусы: received, unavailable, missing, needs_reshoot. Обзор считает их отдельно.
-- Валидатор вызывается до received; local использует Pillow, openai — SDK и строгий JSON.
-- OPENAI_API_KEY и OPENAI_VISION_MODEL читать из .env; default gpt-4.1-mini.
-- При сбое API/скачивания сохранить FSM и прежние записи. Не принимать фото автоматически.
-- В OpenAI передавать только фото в памяти, зону и инструкции; не передавать Telegram-метаданные.
-- Логировать только тип технической ошибки, не текст исключения/ключ/ответ модели.
-- confidence — уверенность классификации зоны, не подлинности.
-- Тесты не обращаются к настоящим Telegram/OpenAI: подменять провайдера.
-- Требования AF1 не становятся обязательными для будущих моделей.
-- Конфигурация PhotoRequirement задаёт требования, без решений о подлинности.
-- Хранить отдельно brand, line, model; для остальных брендов line = None.
-- Отмена и /start очищают данные. Использовать изоляцию событий FSM.
-- Не выдавать демонстрационный ответ за настоящую проверку подлинности.
+## Implementation
+- Preserve working components. Keep business records/configuration separate from Telegram handlers.
+- main uses JsonStorage for CURRENT session only, with atomic JSON replacement and expiry;
+  tests default to MemoryStorage. EventIsolation serializes each user and releases unused locks.
+- Single process per RUNTIME_DIR; OS file lock guards duplicate launches. Do not horizontally scale
+  this store; an explicitly designed transactional store is required before that.
+- SESSION_TTL_HOURS defaults to 24 (range 1..168). Cleanup on access/start and every 60 seconds
+  while running; expired files cannot disappear while the bot is off.
+- Session filenames hash bot/chat/user identity. This is pseudonymization, not encryption.
+  Protect directory/volume permissions. Never commit runtime data, .env, tokens, logs or photos.
+- /start, /cancel and /delete clear current local FSM; /resume preserves and redisplays the step.
+  Local deletion does not delete Telegram messages or data previously sent to a provider.
+- Local validation is default, no API key. It checks technical image quality, never subject,
+  camera angle or authenticity. Thresholds belong in QualityThresholds only.
+- OpenAI requires explicit PHOTO_VALIDATION_PROVIDER=openai and OPENAI_API_KEY. Keep existing
+  SDK integration; pass only image bytes and zone instructions, store=False, no Telegram metadata.
+- On provider/download failure, preserve state and earlier photos; never accept automatically.
+- Bounded download <=12 MiB; image <=25M pixels. Single photos only, no documents/albums.
+- Log fixed descriptions and exception TYPE only. Never log exception bodies, tokens, URLs,
+  image data, user text, or generated model text. Keep third-party HTTP logging filtered.
+- Daily analytics are aggregates only, optional ENABLE_ANALYTICS, 30 days. No user identifiers
+  or event stream. AF1 milestones deduplicate in current FSM; they are not unique-user metrics.
+- Keep /help and /privacy truthful if runtime behavior changes.
 
-## Структура и запуск
-- legitbot/__main__.py — конфигурация и запуск polling.
-- legitbot/flow.py — общая навигация и прежний сценарий.
-- legitbot/af1_flow.py — FSM AF1, обзор и пересъёмка.
-- legitbot/photo_requirements.py — тип требования и конфигурация AF1.
-- legitbot/photo_records.py — статусы и счётчики.
-- legitbot/photo_validation.py — проверка зоны через Responses API.
-- tests/test_photo_validation.py — тесты SDK и провайдера без сети.
-- tests/test_flow.py — тесты unittest без сети и реального токена.
-- requirements.txt — зависимости.
-- README.md — инструкция для Windows PowerShell.
-- Запуск: python -m legitbot из корня проекта.
-- Не запускать несколько экземпляров бота с одним токеном.
-
-## Дальнейший план (не реализовывать сейчас)
-Следующий этап — анализ собранных фото.
-Возможные результаты: признаков подделки не обнаружено;
-обнаружены подозрительные признаки; недостаточно данных;
-требуется проверка эксперта.
-Позже — OpenAI API для изображений, Supabase для данных,
-экспертная проверка, история и цифровой сертификат.
+## Verification
+- Read docs/testing.md and run: python -m unittest discover -s tests -v
+- Tests use mocked Telegram/OpenAI and synthetic images. Do not contact live APIs from tests.
+- Check imports and token-free startup failure. Without a real local token, explicitly state
+  that Telegram connectivity and actual device UX are unverified. Never request secrets in chat.
+- Explain work to the owner in plain Russian. User's current explicit request takes precedence
+  over these notes. Do not rewrite Git history or publish/enable paid services without authorization.

@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "currency": "RUB",
+  "notice": "All values are editable hypothetical assumptions, not evidence. Future paid expert-backed service; current photo-collection demo is free. Offers are alternative standalone businesses.",
+  "offers": {
+    "single": {"price": 490, "included_checks": 1, "usage_fraction": 1, "lifetime_paid_periods": 2, "support_cost_per_paid_period": 25, "volume_factor": 1, "cac_factor": 1},
+    "pack_of_3": {"price": 1290, "included_checks": 3, "usage_fraction": 1, "lifetime_paid_periods": 2, "support_cost_per_paid_period": 50, "volume_factor": 0.35, "cac_factor": 1.5},
+    "subscription_5_per_month": {"price": 1990, "included_checks": 5, "usage_fraction": 0.8, "lifetime_paid_periods": 4, "support_cost_per_paid_period": 80, "volume_factor": 0.2, "cac_factor": 2},
+    "b2b_30_per_month": {"price": 9900, "included_checks": 30, "usage_fraction": 0.9, "lifetime_paid_periods": 6, "support_cost_per_paid_period": 600, "volume_factor": 0.025, "cac_factor": 8}
+  },
+  "scenarios": {
+    "pessimistic": {"monthly_paid_periods": 40, "new_customer_share": 0.8, "refund_fraction": 0.12, "payment_fee_fraction": 0.04, "cost_per_delivered_check": 320, "monthly_fixed_cost": 30000, "acquisition_cost_per_new_customer": 700, "startup_cost": 90000, "cac_share_of_ltv": 0.33, "usage_multiplier": 1.25},
+    "base": {"monthly_paid_periods": 120, "new_customer_share": 0.5, "refund_fraction": 0.05, "payment_fee_fraction": 0.035, "cost_per_delivered_check": 220, "monthly_fixed_cost": 30000, "acquisition_cost_per_new_customer": 350, "startup_cost": 90000, "cac_share_of_ltv": 0.33, "usage_multiplier": 1},
+    "optimistic": {"monthly_paid_periods": 250, "new_customer_share": 0.3, "refund_fraction": 0.02, "payment_fee_fraction": 0.03, "cost_per_delivered_check": 150, "monthly_fixed_cost": 30000, "acquisition_cost_per_new_customer": 200, "startup_cost": 90000, "cac_share_of_ltv": 0.33, "usage_multiplier": 0.85}
+  }
+}

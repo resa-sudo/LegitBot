@@ -11,6 +11,7 @@ class PhotoRequirement:
     instruction: str
     validation_instruction: str = ""
     retake_instruction: str = ""
+    purpose: str = "Зафиксировать детали этой зоны в одном комплекте материалов."
 
 
 MODEL = "Air Force 1 Low '07 White"
@@ -112,8 +113,25 @@ AF1_VALIDATION_RULES = {'TOP_VIEW': ['Both whole sneakers together viewed from a
                'Сфотографируйте наклейку коробки крупно, чтобы читались артикул, размер и '
                'штрихкод.']}
 
+AF1_PURPOSES = {
+    "TOP_VIEW": "Зафиксировать общий вид и силуэт обеих полупар.",
+    "LEFT_OUTER_SIDE": "Показать силуэт, швы и детали внешней стороны левой полупары.",
+    "RIGHT_OUTER_SIDE": "Показать те же детали правой полупары для сравнения комплекта.",
+    "HEELS": "Сохранить форму задников и читаемую вышивку обеих полупар.",
+    "TOE_BOX": "Зафиксировать перфорацию и швы носовой части крупным планом.",
+    "TONGUE": "Показать конструкцию язычка и детали видимой маркировки.",
+    "SIZE_TAG": "Сохранить читаемые сведения о модели и размере; совпадение SKU не доказывает подлинность.",
+    "INSOLES_TOP": "Зафиксировать доступную верхнюю поверхность стелек без повреждения обуви.",
+    "INSOLES_BOTTOM": "Дополнить комплект видом материала снизу, только если стельки свободно снимаются.",
+    "UNDER_INSOLE": "Показать доступный внутренний материал и швы; приклеенную стельку не снимаем.",
+    "OUTSOLE": "Зафиксировать рисунок протектора и состояние подошвы.",
+    "DUBRAE": "Сохранить крупный вид металлической вставки и её надписи.",
+    "BOX_LABEL": "Добавить сведения с упаковки, если она сохранилась; отсутствие коробки допустимо.",
+}
+
 AF1_PHOTO_REQUIREMENTS = tuple(
     replace(requirement, validation_instruction=AF1_VALIDATION_RULES[requirement.id][0],
-            retake_instruction=AF1_VALIDATION_RULES[requirement.id][1])
+            retake_instruction=AF1_VALIDATION_RULES[requirement.id][1],
+            purpose=AF1_PURPOSES[requirement.id])
     for requirement in AF1_PHOTO_REQUIREMENTS
 )

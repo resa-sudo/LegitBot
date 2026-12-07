@@ -1,0 +1,6 @@
+*
+!requirements.lock
+!legitbot
+!legitbot/**
+legitbot/**/__pycache__
+legitbot/**/*.pyc

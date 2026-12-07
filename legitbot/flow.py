@@ -6,11 +6,14 @@ from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import KeyboardButton, Message, ReplyKeyboardMarkup
 
+from . import analytics
+
 CHECK_BUTTON = "👟 Проверить кроссовки"
 CANCEL_BUTTON = "Отменить проверку"
 BEGIN_BUTTON = "Начать проверку"
-ANALYZE_BUTTON = "🔍 Начать анализ"
+ANALYZE_BUTTON = "Итог общего сбора (демо)"
 SKIP_BOX_BUTTON = "Нет коробки"
+FIXED_INSOLES_BUTTON = "Стельки не снимаются"
 BRANDS = ("Nike", "Adidas", "New Balance", "Другой бренд")
 NIKE_LINES = ("Air Force 1", "Dunk", "Air Jordan", "Air Max", "Other Nike")
 PHOTO_STEPS = (
@@ -20,8 +23,10 @@ PHOTO_STEPS = (
     "Подошва. Переверните кроссовки и снимите подошвы целиком, чтобы был виден рисунок.",
     "Внутренняя бирка левого кроссовка крупным планом. Текст и номера должны быть читаемыми.",
     "Внутренняя бирка правого кроссовка. Снимите крупно, без бликов и размытия.",
-    "Стелька сверху. Достаньте стельку и снимите её верхнюю сторону целиком.",
-    "Обратная сторона стельки. Переверните стельку и снимите её нижнюю сторону целиком.",
+    "Стелька сверху. Если стелька легко вынимается, снимите верх целиком. Если она приклеена, "
+    "нажмите «Стельки не снимаются» и снимите её внутри обуви. Не применяйте силу.",
+    "Обратная сторона стельки. Снимите низ только свободно вынутой стельки. "
+    "Если она не снимается, нажмите «Стельки не снимаются»; не отклеивайте её.",
     "Коробка и наклейка на коробке. Снимите коробку так, чтобы наклейка и её текст "
     "были видны. Если коробки нет, нажмите «Нет коробки».",
 )
@@ -45,15 +50,20 @@ def keyboard(*buttons: str, cancel: bool = False) -> ReplyKeyboardMarkup:
 
 async def start(message: Message, state: FSMContext) -> None:
     await state.clear()
+    analytics.record("bot_started")
     await message.answer(
         "Привет! Я LegitBot 👟\n\n"
         "Помогу подготовить фотографии кроссовок для проверки. "
-        "Для Air Force 1 проверяю техническое качество фото. Подлинность пока не определяю.\n\nНажмите кнопку ниже.",
+        "Для Air Force 1 проверяю техническое качество фото. Подлинность не определяю.\n\n"
+        "Отправляйте только фото обуви, без личных данных. /privacy — хранение и удаление; "
+        "/resume — продолжить после перерыва. /start удаляет текущий сбор.\n\nНажмите кнопку ниже.",
         reply_markup=keyboard(CHECK_BUTTON),
     )
 
 
 async def cancel(message: Message, state: FSMContext) -> None:
+    if await state.get_state() is not None:
+        analytics.record("check_cancelled")
     await state.clear()
     await message.answer(
         "Проверка отменена. Можно начать заново.",
@@ -138,7 +148,7 @@ async def save_model(message: Message, state: FSMContext) -> None:
     summary = f"Бренд: {data['brand']}"
     if data.get("line"):
         summary += f"\nЛинейка: {data['line']}"
-    summary += f"\nМодель: {model}"
+    summary += f"\nМодель: {model}\n\nОбщий сбор материалов: фото не проверяются на качество или подлинность."
     await message.answer(
         summary,
         reply_markup=keyboard(BEGIN_BUTTON, cancel=True),
@@ -147,6 +157,8 @@ async def save_model(message: Message, state: FSMContext) -> None:
 
 async def request_photo(message: Message, index: int) -> None:
     buttons = (SKIP_BOX_BUTTON,) if index == len(PHOTO_STEPS) - 1 else ()
+    if index in (6, 7):
+        buttons = (FIXED_INSOLES_BUTTON,)
     await message.answer(
         f"Фото {index + 1} из {len(PHOTO_STEPS)}\n\n{PHOTO_STEPS[index]}\n\n"
         "Отправьте одну фотографию как фото, не как файл и не альбомом.",
@@ -179,7 +191,8 @@ async def invalid_confirmation(message: Message) -> None:
 async def finish_photos(message: Message, state: FSMContext) -> None:
     await state.set_state(Check.ready)
     await message.answer(
-        "✅ Все фотографии получены.\nПроверка готова к анализу.",
+        "Общий сбор завершён. Недоступные зоны могут быть пропущены. "
+        "Качество фото и подлинность в этом сценарии не проверяются.",
         reply_markup=keyboard(ANALYZE_BUTTON, cancel=True),
     )
 
@@ -195,11 +208,24 @@ async def receive_photo(message: Message, state: FSMContext) -> None:
     index = data["photo_index"]
     photos = list(data["photos"])
     photos.append({"step": index + 1, "file_id": message.photo[-1].file_id})
-    await state.update_data(photos=photos, photo_index=index + 1)
-    if index + 1 == len(PHOTO_STEPS):
+    next_index = 8 if index == 6 and data.get("insole_not_removable") else index + 1
+    await state.update_data(photos=photos, photo_index=next_index)
+    if next_index == len(PHOTO_STEPS):
         await finish_photos(message, state)
     else:
-        await request_photo(message, index + 1)
+        await request_photo(message, next_index)
+
+
+async def fixed_insoles(message: Message, state: FSMContext) -> None:
+    data = await state.get_data()
+    if data["photo_index"] not in (6, 7):
+        await invalid_photo(message, state)
+        return
+    await state.update_data(insole_not_removable=True)
+    await message.answer("Не вытягивайте и не отклеивайте стельки. Обратная сторона будет пропущена.")
+    index = 8 if data["photo_index"] == 7 else 6
+    await state.update_data(photo_index=index)
+    await request_photo(message, index)
 
 
 async def skip_box(message: Message, state: FSMContext) -> None:
@@ -218,12 +244,14 @@ async def invalid_photo(message: Message, state: FSMContext) -> None:
 
 
 async def analyze(message: Message) -> None:
-    await message.answer("AI-анализ подключим на следующем этапе.")
+    await message.answer("Демо: общий комплект фото собран. Заключения о подлинности нет; "
+                         "фото не направлялись эксперту. Не используйте этот итог как основание для покупки.",
+                         reply_markup=keyboard(CHECK_BUTTON, cancel=True))
 
 
 async def invalid_ready(message: Message) -> None:
     await message.answer(
-        "Фотографии уже собраны. Нажмите «🔍 Начать анализ».",
+        f"Общий сбор завершён. Нажмите «{ANALYZE_BUTTON}».",
         reply_markup=keyboard(ANALYZE_BUTTON, cancel=True),
     )
 
@@ -239,7 +267,13 @@ def create_router() -> Router:
     router = Router()
     # Общие команды регистрируются первыми и работают на любом шаге.
     router.message.register(start, CommandStart())
+    from .support import delete_data, help_command, privacy, resume, unknown_command
+    router.message.register(help_command, Command("help"))
+    router.message.register(privacy, Command("privacy"))
+    router.message.register(resume, Command("resume"))
+    router.message.register(delete_data, Command("delete"))
     router.message.register(cancel, Command("cancel"))
+    router.message.register(unknown_command, F.text.startswith("/"))
     router.message.register(cancel, F.text == CANCEL_BUTTON)
     router.message.register(choose_brand, F.text == CHECK_BUTTON)
     from .af1_flow import register
@@ -253,9 +287,10 @@ def create_router() -> Router:
     router.message.register(begin_photos, Check.confirmation, F.text == BEGIN_BUTTON)
     router.message.register(invalid_confirmation, Check.confirmation)
     router.message.register(skip_box, Check.photos, F.text == SKIP_BOX_BUTTON)
+    router.message.register(fixed_insoles, Check.photos, F.text == FIXED_INSOLES_BUTTON)
     router.message.register(receive_photo, Check.photos, F.photo)
     router.message.register(invalid_photo, Check.photos)
-    router.message.register(analyze, Check.ready, F.text == ANALYZE_BUTTON)
+    router.message.register(analyze, Check.ready, F.text.in_((ANALYZE_BUTTON, "🔍 Начать анализ")))
     router.message.register(invalid_ready, Check.ready)
     router.message.register(fallback)
     return router

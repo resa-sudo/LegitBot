@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="LegitBot — подготовка фотографий Nike Air Force 1 в Telegram. Интерактивное демо и открытый продуктовый кейс. Без обещаний подлинности.">
+  <meta name="theme-color" content="#17201c">
+  <title>LegitBot — сначала хорошие фото</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#demo">Перейти к демо</a>
+<header class="topbar wrap">
+  <a class="wordmark" href="#" aria-label="LegitBot — начало">legitbot<span aria-hidden="true">.</span></a>
+  <nav aria-label="Основная навигация"><a href="#approach">Подход</a><a href="#case">Кейс</a><a href="https://github.com/resa-sudo/LegitBot">GitHub</a></nav>
+</header>
+<main>
+  <section class="intro wrap" aria-labelledby="hero-title">
+    <h1 id="hero-title">Сначала<br>хорошие <span>фото.</span></h1>
+    <div class="intro-bottom"><p>Покупаете Air Force 1 с рук?<br>LegitBot поможет собрать нужные ракурсы<br class="desktop-break"> и заметить технические проблемы снимка.</p><a class="button primary" href="#demo">Попробовать демо</a></div>
+    <p class="truth">Текущий MVP готовит материалы. Он не определяет подлинность кроссовок.</p>
+  </section>
+
+  <section id="demo" class="demo-section" aria-labelledby="demo-title">
+    <div class="wrap">
+      <div class="section-heading"><h2 id="demo-title">13 ракурсов. Шаг за шагом.</h2><p>Интерактивное демо · AF1 Low ’07 White</p></div>
+      <p class="demo-disclosure">Здесь используются условные фото. Ничего не загружается и не анализируется. В Telegram бот принимает ваши снимки по одному.</p>
+      <noscript><p>Для интерактивного демо включите JavaScript. Описание процесса и кейс доступны ниже.</p></noscript>
+      <div class="demo-workspace">
+        <aside class="zone-panel" aria-label="План фотографирования"><h3>План съёмки</h3><ol id="zone-list"></ol></aside>
+        <div class="conversation">
+          <div class="conversation-header"><strong>legitbot</strong><span>Демо подготовки фото</span></div>
+          <div class="conversation-body">
+            <div class="progress-label"><span id="step-label">Фото 1 из 13</span><span id="count-label">0 получено</span></div>
+            <progress id="progress" max="13" value="0" aria-label="Завершённые зоны">0 из 13</progress>
+            <div id="step-view" aria-live="polite" aria-atomic="true"><h3 id="zone-title"></h3><p id="instruction"></p><p id="purpose" class="purpose"></p></div>
+            <div id="feedback" role="status" aria-live="polite"></div>
+            <div id="demo-actions" class="demo-actions">
+              <button id="accept" class="primary">Отправить условное фото</button>
+              <button id="reject" class="secondary">Попробовать размытое фото</button>
+              <button id="unavailable" class="text-button" hidden></button>
+            </div>
+            <div id="result" hidden><h3>Материалы подготовлены</h3><p id="result-counts"></p><p>Это итог сбора, а не заключение о подлинности. Для решения о покупке нужны дополнительные основания и, при необходимости, независимая оценка.</p><button id="retake" class="secondary">Переснять вид сверху</button></div>
+          </div>
+          <div class="conversation-footer"><button id="back" class="text-button">Назад</button><button id="reset" class="text-button">Начать заново</button></div>
+        </div>
+      </div>
+      <p class="demo-footnote">Попробуйте ошибиться: размытое фото сохраняет текущий шаг. На шаге 8 можно указать несъёмные стельки, на шаге 13 — отсутствие коробки.</p>
+    </div>
+  </section>
+
+  <section id="approach" class="wrap editorial" aria-labelledby="approach-title">
+    <h2 id="approach-title">Меньше догадок.<br>Больше пригодных материалов.</h2>
+    <div class="editorial-content"><p class="lead">По одному общему фото нельзя увидеть все важные детали. Но и длинный список требований легко бросить на полпути.</p><p>LegitBot переводит список в последовательный диалог: что снять, зачем нужен ракурс, как исправить снимок. Начинаем с одной модели, чтобы сделать сценарий понятным и проверить его на реальных покупателях.</p>
+      <dl class="feature-list"><div><dt>Понятная пересъёмка</dt><dd>Замените одну зону — остальные материалы сохранятся.</dd></div><div><dt>Без повреждения обуви</dt><dd>Стельки не снимаются? Снимите сверху внутри. Два скрытых ракурса будут отмечены как недоступные.</dd></div><div><dt>Возвращение к проверке</dt><dd>В боте команда /resume возвращает к текущему шагу в пределах срока хранения сессии.</dd></div><div><dt>Контроль своих данных</dt><dd>Команда /delete удаляет текущую сессию из хранилища бота. Сообщения в Telegram удаляются отдельно.</dd></div></dl>
+    </div>
+  </section>
+
+  <section class="boundary-section"><div class="wrap boundary"><h2>Качество фото<br>≠ подлинность.</h2><div><p>Локальная проверка оценивает размер, яркость и количество деталей. Даже чёткое фото другого предмета может пройти её.</p><p>Опциональный OpenAI-провайдер проверяет ракурс и пригодность фото. Он тоже не выдаёт решения real/fake. Ни точность аутентификации, ни спрос пока не подтверждены.</p><a href="https://github.com/resa-sudo/LegitBot/blob/main/docs/architecture.md">Как устроена проверка</a></div></div></section>
+
+  <section id="case" class="wrap case-section" aria-labelledby="case-title">
+    <div class="section-heading"><h2 id="case-title">Продуктовые решения.<br>С открытой аргументацией.</h2><a href="https://github.com/resa-sudo/LegitBot/blob/main/docs/product-case-study.md">Прочитать кейс</a></div>
+    <div class="case-row"><h3>Одна модель в MVP</h3><p>AF1 White ограничивает число сценариев и стоимость поддержки. Другие линейки отложены до проверки удобства основного процесса.</p><span>Фокус</span></div>
+    <div class="case-row"><h3>Сначала завершение</h3><p>Метрика текущего MVP — число завершённых AF1-комплектов. Их пригодность для экспертной оценки ещё предстоит проверить. Реальных значений пока нет.</p><span>Метрики</span></div>
+    <div class="case-row"><h3>Проверить спрос</h3><p>Интервью и небольшой пилот должны проверить: готов ли покупатель собрать фото и может ли получить их у продавца. Исследования ещё не проведены.</p><span>Следующий шаг</span></div>
+    <div class="case-row"><h3>Своя узкая задача</h3><p>Legit App, CheckCheck и POIZON предлагают оценку подлинности. Гипотеза LegitBot — удобная подготовка материалов в русскоязычном Telegram.</p><a href="https://github.com/resa-sudo/LegitBot/blob/main/docs/market-research.md">Источники</a></div>
+    <div class="architecture" aria-label="Архитектура бота"><h3>Простая архитектура, явные границы</h3><ol><li><strong>Telegram</strong><span>Личный диалог</span></li><li><strong>aiogram FSM</strong><span>Шаги и пересъёмка</span></li><li><strong>Quality gate</strong><span>Pillow · OpenAI opt-in</span></li><li><strong>Итог сбора</strong><span>Получено / недоступно</span></li></ol><p>Текущая сессия хранится ограниченное время. Нет платёжного сервиса, базы эталонов или механизма аутентификации.</p></div>
+    <div class="reading-list"><a href="https://github.com/resa-sudo/LegitBot/blob/main/docs/product-strategy.md">Стратегия и backlog</a><a href="https://github.com/resa-sudo/LegitBot/blob/main/docs/unit-economics.md">Модель экономики</a><a href="https://github.com/resa-sudo/LegitBot/blob/main/docs/metrics.md">Дерево метрик</a><a href="https://github.com/resa-sudo/LegitBot/blob/main/docs/career-kit.md">Кейс для собеседования</a></div>
+  </section>
+  <section class="wrap closing"><h2>Посмотрите, что стоит<br>за диалогом.</h2><a class="button primary" href="https://github.com/resa-sudo/LegitBot/tree/main">Открыть код и документацию</a><p>Python 3.12 · aiogram 3 · Pillow · offline-тесты<br>Рабочий публичный Telegram-бот пока не заявлен.</p></section>
+</main>
+<footer class="wrap"><a class="wordmark" href="#">legitbot<span>.</span></a><p>Открытый продуктовый кейс · 2026<br>Не связан с Nike. Название модели используется для описания совместимости.</p><a href="https://github.com/resa-sudo/LegitBot/blob/main/README.md" lang="en">English README</a></footer>
+</body>
+</html>
