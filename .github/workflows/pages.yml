@@ -16,7 +16,7 @@ jobs:
           python-version: '3.12'
       - run: python scripts/sync_demo.py --check
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: site
   deploy:
