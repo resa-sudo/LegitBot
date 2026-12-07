@@ -25,7 +25,7 @@ Compose: непривилегированный пользователь, read-o
 
 Локально: `python -m http.server 8000 --directory site`, затем http://localhost:8000. Сайт не обращается к backend, не собирает аналитику, не загружает фото и не сохраняет демо после reload. Шрифт Manrope хранится вместе с OFL-лицензией.
 
-Сайт опубликован и проверен в браузере: https://resa-sudo.github.io/LegitBot/ . Текущий источник Pages — отдельная ветка `gh-pages`, корень `/`; в ней только содержимое `site/`. Основная ветка `main` не изменена, работа находится в PR №1.
+Сайт опубликован и проверен в браузере: https://resa-sudo.github.io/LegitBot/ . Текущий источник Pages — отдельная ветка `gh-pages`, корень `/`; в ней только содержимое `site/`. Исходники портфолио находятся в `main`; изменения подготовлены в [PR №1](https://github.com/resa-sudo/LegitBot/pull/1).
 
 Для обновления после изменения и коммита сайта из рабочей ветки:
 
@@ -41,7 +41,7 @@ git push origin gh-pages
 
 Также подготовлен ручной `.github/workflows/pages.yml` как альтернатива branch deployment после merge. Чтобы перейти на него: Settings → Pages → Source: GitHub Actions, затем Actions → Publish demo → Run workflow. Меню workflow появится после попадания файла в default branch. Не смешивайте два способа публикации без явного переключения source.
 
-Документные ссылки сайта указывают на `feat/portfolio-ready-mvp`, где находится эта версия кейса. После merge замените ref в `site/index.html` на `main` перед удалением ветки, пересоберите standalone и проверьте ссылки.
+Документные ссылки сайта указывают на `main`. После изменений сайта пересобирайте standalone и проверяйте ссылки; feature-ветка для работы опубликованного сайта больше не требуется.
 
 [GitHub: custom workflows with Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages). Только `site/` включается в Pages artifact; токены и FSM туда не попадают.
 
